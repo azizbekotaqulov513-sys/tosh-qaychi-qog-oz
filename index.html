@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+  <!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tosh · Qaychi · Qog'oz</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1c1c28;
+    --border: rgba(255,255,255,0.07);
+    --accent: #7c5cfc;
+    --accent2: #ff5fa0;
+    --accent3: #00e5b0;
+    --text: #f0eeff;
+    --muted: #7a7a9a;
+    --win: #00e5b0;
+    --lose: #ff5fa0;
+    --draw: #ffd560;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 50% at 20% 20%, rgba(124,92,252,0.15) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 80%, rgba(255,95,160,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 50% 50%, rgba(0,229,176,0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Floating orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+    animation: floatOrb 8s ease-in-out infinite;
+  }
+  .orb1 { width: 300px; height: 300px; background: var(--accent); top: -100px; left: -100px; animation-delay: 0s; }
+  .orb2 { width: 250px; height: 250px; background: var(--accent2); bottom: -80px; right: -80px; animation-delay: -3s; }
+  .orb3 { width: 200px; height: 200px; background: var(--accent3); bottom: 30%; left: 40%; animation-delay: -5s; opacity: 0.2; }
+
+  @keyframes floatOrb {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(20px, -20px) scale(1.05); }
+    66% { transform: translate(-10px, 15px) scale(0.95); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 820px;
+    padding: 20px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(20px, 3vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .title span { color: var(--accent); }
+  .title .sep { color: var(--muted); margin: 0 6px; font-weight: 300; }
+
+  .scores {
+    display: flex;
+    gap: 10px;
+  }
+
+  .score-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 20px;
+    text-align: center;
+    min-width: 70px;
+    transition: transform 0.2s;
+  }
+
+  .score-card.bump {
+    animation: bump 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  @keyframes bump {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.3); }
+    100% { transform: scale(1); }
+  }
+
+  .score-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .score-card:first-child .score-num { color: var(--accent); }
+  .score-card:last-child .score-num { color: var(--accent2); }
+
+  .score-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Arena */
+  .arena {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 32px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 24px;
+    align-items: center;
+    backdrop-filter: blur(10px);
+  }
+
+  .player-side, .bot-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .side-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* Big choice display */
+  .choice-display {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    position: relative;
+    transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .choice-display.player-choice {
+    border-color: var(--accent);
+    box-shadow: 0 0 40px rgba(124,92,252,0.3), inset 0 0 30px rgba(124,92,252,0.1);
+  }
+
+  .choice-display.bot-choice {
+    border-color: var(--accent2);
+    box-shadow: 0 0 40px rgba(255,95,160,0.3), inset 0 0 30px rgba(255,95,160,0.1);
+  }
+
+  .choice-display.win-glow {
+    box-shadow: 0 0 60px rgba(0,229,176,0.5), inset 0 0 40px rgba(0,229,176,0.15);
+    border-color: var(--win);
+    animation: winPulse 0.6s ease;
+  }
+
+  .choice-display.lose-glow {
+    box-shadow: 0 0 60px rgba(255,95,160,0.5), inset 0 0 40px rgba(255,95,160,0.15);
+    border-color: var(--lose);
+  }
+
+  @keyframes winPulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+  }
+
+  .choice-display .placeholder {
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.4;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* Shake animation for bot thinking */
+  @keyframes thinking {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-10deg); }
+    75% { transform: rotate(10deg); }
+  }
+
+  .choice-display.thinking {
+    animation: thinking 0.3s ease-in-out infinite;
+  }
+
+  /* VS center */
+  .vs-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px;
+  }
+
+  .vs-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .result-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    opacity: 0;
+    transform: scale(0.8);
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    text-align: center;
+    min-width: 80px;
+  }
+
+  .result-badge.show { opacity: 1; transform: scale(1); }
+  .result-badge.win { background: rgba(0,229,176,0.2); color: var(--win); border: 1px solid rgba(0,229,176,0.4); }
+  .result-badge.lose { background: rgba(255,95,160,0.2); color: var(--lose); border: 1px solid rgba(255,95,160,0.4); }
+  .result-badge.draw { background: rgba(255,213,96,0.2); color: var(--draw); border: 1px solid rgba(255,213,96,0.4); }
+
+  /* Choices grid */
+  .choices-section {
+    margin-top: 20px;
+  }
+
+  .choices-label {
+    text-align: center;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .choices-grid {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  .choice-btn {
+    flex: 1;
+    max-width: 160px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    overflow: hidden;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .choice-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    border-radius: 20px;
+  }
+
+  .choice-btn[data-choice="tosh"]::before { background: radial-gradient(circle at center, rgba(124,92,252,0.3), transparent); }
+  .choice-btn[data-choice="qogoz"]::before { background: radial-gradient(circle at center, rgba(0,229,176,0.3), transparent); }
+  .choice-btn[data-choice="qaychi"]::before { background: radial-gradient(circle at center, rgba(255,95,160,0.3), transparent); }
+
+  .choice-btn:hover { transform: translateY(-6px) scale(1.03); border-color: rgba(255,255,255,0.2); }
+  .choice-btn:hover::before { opacity: 1; }
+  .choice-btn:active { transform: scale(0.96); }
+
+  .choice-btn[data-choice="tosh"]:hover { border-color: var(--accent); box-shadow: 0 8px 30px rgba(124,92,252,0.3); }
+  .choice-btn[data-choice="qogoz"]:hover { border-color: var(--accent3); box-shadow: 0 8px 30px rgba(0,229,176,0.3); }
+  .choice-btn[data-choice="qaychi"]:hover { border-color: var(--accent2); box-shadow: 0 8px 30px rgba(255,95,160,0.3); }
+
+  .choice-btn.selected[data-choice="tosh"] { border-color: var(--accent); background: rgba(124,92,252,0.15); }
+  .choice-btn.selected[data-choice="qogoz"] { border-color: var(--accent3); background: rgba(0,229,176,0.15); }
+  .choice-btn.selected[data-choice="qaychi"] { border-color: var(--accent2); background: rgba(255,95,160,0.15); }
+
+  .choice-icon {
+    font-size: 32px;
+    transition: transform 0.3s;
+    position: relative;
+    z-index: 1;
+  }
+
+  .choice-btn:hover .choice-icon { transform: scale(1.2) rotate(-5deg); }
+
+  .choice-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: color 0.3s;
+    position: relative;
+    z-index: 1;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 11px;
+  }
+
+  .choice-btn:hover .choice-name { color: var(--text); }
+
+  /* Actions */
+  .actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  .btn {
+    padding: 12px 28px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9b7bff);
+    color: white;
+    box-shadow: 0 4px 20px rgba(124,92,252,0.4);
+  }
+
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,92,252,0.5); }
+  .btn-primary:active { transform: scale(0.97); }
+
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); border-color: rgba(255,255,255,0.15); }
+
+  /* Rules modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 32px;
+    max-width: 400px;
+    width: 90%;
+    transform: scale(0.9) translateY(20px);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .rule-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+
+  .rule-item:last-of-type { border-bottom: none; }
+
+  .rule-icons { font-size: 20px; }
+
+  /* Streak */
+  .streak-bar {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    margin-top: 16px;
+  }
+
+  .streak-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+
+  .streak-dot.win { background: var(--win); box-shadow: 0 0 8px rgba(0,229,176,0.6); border-color: var(--win); }
+  .streak-dot.lose { background: var(--lose); box-shadow: 0 0 8px rgba(255,95,160,0.4); border-color: var(--lose); }
+  .streak-dot.draw { background: var(--draw); border-color: var(--draw); }
+
+  /* Particles */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    border-radius: 50%;
+    z-index: 200;
+    animation: particleFly 1s ease-out forwards;
+  }
+
+  @keyframes particleFly {
+    0% { opacity: 1; transform: translate(0,0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .arena { grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
+    .vs-center { flex-direction: row; }
+    .vs-text { font-size: 24px; }
+    .choice-display { width: 100px; height: 100px; font-size: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="title">
+      <span>Tosh</span><span class="sep">·</span><span style="color:var(--accent3)">Qaychi</span><span class="sep">·</span><span style="color:var(--accent2)">Qog'oz</span>
+    </div>
+    <div class="scores">
+      <div class="score-card" id="playerScoreCard">
+        <div class="score-num" id="playerScore">0</div>
+        <div class="score-label">O'yinchi</div>
+      </div>
+      <div class="score-card" id="botScoreCard">
+        <div class="score-num" id="botScore">0</div>
+        <div class="score-label">Bot</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arena -->
+  <div class="arena">
+    <div class="player-side">
+      <div class="side-label">Siz</div>
+      <div class="choice-display" id="playerDisplay">
+        <span class="placeholder">Tanlang</span>
+      </div>
+    </div>
+
+    <div class="vs-center">
+      <div class="vs-text">VS</div>
+      <div class="result-badge" id="resultBadge">—</div>
+    </div>
+
+    <div class="bot-side">
+      <div class="side-label">Bot</div>
+      <div class="choice-display" id="botDisplay">
+        <span class="placeholder">Kutmoqda</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Choice buttons -->
+  <div class="choices-section">
+    <div class="choices-label">Tanlovingizni qiling</div>
+    <div class="choices-grid">
+      <button class="choice-btn" data-choice="tosh" onclick="play('tosh')">
+        <span class="choice-icon">🪨</span>
+        <span class="choice-name">Tosh</span>
+      </button>
+      <button class="choice-btn" data-choice="qogoz" onclick="play('qogoz')">
+        <span class="choice-icon">📄</span>
+        <span class="choice-name">Qog'oz</span>
+      </button>
+      <button class="choice-btn" data-choice="qaychi" onclick="play('qaychi')">
+        <span class="choice-icon">✂️</span>
+        <span class="choice-name">Qaychi</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-primary" onclick="resetGame()">↺ Reset</button>
+    <button class="btn btn-ghost" onclick="openRules()">Qoidalar</button>
+  </div>
+
+  <!-- Streak -->
+  <div class="streak-bar" id="streakBar">
+    <div class="streak-dot"></div>
+    <div class="streak-dot"></div>
+    <div class="streak-dot"></div>
+    <div class="streak-dot"></div>
+    <div class="streak-dot"></div>
+    <div class="streak-dot"></div>
+    <div class="streak-dot"></div>
+  </div>
+</div>
+
+<!-- Rules Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeRules(event)">
+  <div class="modal">
+    <div class="modal-title">Qoidalar 📜</div>
+    <div class="rule-item">
+      <span class="rule-icons">🪨 > ✂️</span>
+      <span>Tosh qaychiyi yengadi</span>
+    </div>
+    <div class="rule-item">
+      <span class="rule-icons">✂️ > 📄</span>
+      <span>Qaychi qog'ozni kesadi</span>
+    </div>
+    <div class="rule-item">
+      <span class="rule-icons">📄 > 🪨</span>
+      <span>Qog'oz toshni o'raydi</span>
+    </div>
+    <div class="rule-item">
+      <span class="rule-icons">🤝</span>
+      <span>Bir xil tanlov — Durrang!</span>
+    </div>
+    <br>
+    <button class="btn btn-primary" style="width:100%" onclick="closeRules()">Tushunarli!</button>
+  </div>
+</div>
+
+<script>
+  const choices = ['tosh', 'qogoz', 'qaychi'];
+  const emojis = { tosh: '🪨', qogoz: '📄', qaychi: '✂️' };
+  const names = { tosh: 'Tosh', qogoz: "Qog'oz", qaychi: 'Qaychi' };
+
+  let playerScore = 0, botScore = 0;
+  let history = [];
+  let playing = false;
+
+  function getWinner(p, b) {
+    if (p === b) return 'draw';
+    if ((p === 'tosh' && b === 'qaychi') ||
+        (p === 'qaychi' && b === 'qogoz') ||
+        (p === 'qogoz' && b === 'tosh')) return 'win';
+    return 'lose';
+  }
+
+  function play(choice) {
+    if (playing) return;
+    playing = true;
+
+    // Highlight selected button
+    document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+    document.querySelector(`[data-choice="${choice}"]`).classList.add('selected');
+
+    // Show player choice
+    const playerDisp = document.getElementById('playerDisplay');
+    playerDisp.innerHTML = emojis[choice];
+    playerDisp.className = 'choice-display player-choice';
+
+    // Bot thinking
+    const botDisp = document.getElementById('botDisplay');
+    botDisp.innerHTML = '🤔';
+    botDisp.className = 'choice-display thinking';
+
+    // Result badge reset
+    const badge = document.getElementById('resultBadge');
+    badge.className = 'result-badge';
+    badge.textContent = '...';
+
+    setTimeout(() => {
+      const botChoice = choices[Math.floor(Math.random() * 3)];
+      const result = getWinner(choice, botChoice);
+
+      botDisp.innerHTML = emojis[botChoice];
+      botDisp.className = 'choice-display bot-choice';
+
+      if (result === 'win') {
+        playerScore++;
+        badge.textContent = '🏆 G\'alaba!';
+        badge.className = 'result-badge win show';
+        playerDisp.classList.add('win-glow');
+        document.getElementById('playerScoreCard').classList.add('bump');
+        document.getElementById('playerScore').textContent = playerScore;
+        setTimeout(() => document.getElementById('playerScoreCard').classList.remove('bump'), 400);
+        spawnParticles('var(--win)');
+      } else if (result === 'lose') {
+        botScore++;
+        badge.textContent = '💔 Yutqazdiz';
+        badge.className = 'result-badge lose show';
+        botDisp.classList.add('win-glow');
+        document.getElementById('botScoreCard').classList.add('bump');
+        document.getElementById('botScore').textContent = botScore;
+        setTimeout(() => document.getElementById('botScoreCard').classList.remove('bump'), 400);
+      } else {
+        badge.textContent = '🤝 Durrang';
+        badge.className = 'result-badge draw show';
+      }
+
+      // Update streak
+      history.push(result);
+      if (history.length > 7) history.shift();
+      updateStreak();
+
+      playing = false;
+    }, 800);
+  }
+
+  function updateStreak() {
+    const dots = document.querySelectorAll('.streak-dot');
+    dots.forEach((dot, i) => {
+      const idx = history.length - 7 + i;
+      dot.className = 'streak-dot';
+      if (idx >= 0 && history[idx]) {
+        dot.classList.add(history[idx]);
+      }
+    });
+  }
+
+  function spawnParticles(color) {
+    const display = document.getElementById('playerDisplay');
+    const rect = display.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    for (let i = 0; i < 16; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const angle = (i / 16) * Math.PI * 2;
+      const dist = 60 + Math.random() * 60;
+      p.style.cssText = `
+        left: ${cx}px; top: ${cy}px;
+        width: ${4 + Math.random() * 6}px;
+        height: ${4 + Math.random() * 6}px;
+        background: ${color};
+        --tx: ${Math.cos(angle) * dist}px;
+        --ty: ${Math.sin(angle) * dist}px;
+      `;
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1000);
+    }
+  }
+
+  function resetGame() {
+    playerScore = 0; botScore = 0; history = [];
+    document.getElementById('playerScore').textContent = '0';
+    document.getElementById('botScore').textContent = '0';
+    document.getElementById('playerDisplay').innerHTML = '<span class="placeholder">Tanlang</span>';
+    document.getElementById('playerDisplay').className = 'choice-display';
+    document.getElementById('botDisplay').innerHTML = '<span class="placeholder">Kutmoqda</span>';
+    document.getElementById('botDisplay').className = 'choice-display';
+    document.getElementById('resultBadge').className = 'result-badge';
+    document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+    updateStreak();
+  }
+
+  function openRules() {
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeRules(e) {
+    if (!e || e.target === document.getElementById('modalOverlay')) {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+  }
+</script>
+</body>
+</html>  
+
+
+
+    <script src="js.js"></script>
+</body>
+</html>
